@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="330" viewBox="0 0 1440 330" preserveAspectRatio="xMidYMid slice">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00392e"/><stop offset="1" stop-color="#3c5c4a"/></linearGradient></defs>
+  <rect width="1440" height="330" fill="url(#g)"/>
+  <circle cx="72" cy="0" r="50" fill="#3c5c4a" opacity="0.08"/>
+  <circle cx="245" cy="97" r="89" fill="#cdeeb9" opacity="0.14"/>
+  <circle cx="418" cy="194" r="129" fill="#3c5c4a" opacity="0.20"/>
+  <circle cx="591" cy="291" r="168" fill="#cdeeb9" opacity="0.08"/>
+  <circle cx="764" cy="58" r="50" fill="#3c5c4a" opacity="0.14"/>
+  <circle cx="937" cy="155" r="89" fill="#cdeeb9" opacity="0.20"/>
+  <circle cx="1110" cy="252" r="129" fill="#3c5c4a" opacity="0.08"/>
+  <circle cx="1283" cy="19" r="168" fill="#cdeeb9" opacity="0.14"/>
+  <circle cx="1456" cy="116" r="50" fill="#3c5c4a" opacity="0.20"/>
+  <circle cx="950.4000000000001" cy="132" r="29.7" fill="#ffffff" opacity="0.7"/><path d="M900.9000000000001 264 a 49.5 49.5 0 0 1 99 0 Z" fill="#ffffff" opacity="0.6"/><circle cx="1049.4" cy="132" r="29.7" fill="#ffffff" opacity="0.7"/><path d="M999.9000000000001 264 a 49.5 49.5 0 0 1 99 0 Z" fill="#ffffff" opacity="0.6"/><circle cx="1148.4" cy="132" r="29.7" fill="#ffffff" opacity="0.7"/><path d="M1098.9 264 a 49.5 49.5 0 0 1 99 0 Z" fill="#ffffff" opacity="0.6"/>
+</svg>

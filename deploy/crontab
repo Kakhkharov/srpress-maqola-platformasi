@@ -1,0 +1,7 @@
+# crontab -e (user maqola). Times are server time.
+# Review reminders every morning at 08:00.
+0 8 * * * cd /srv/maqola && npm run reviews:remind >> logs/reminders.log 2>&1
+# Backup every night at 02:30 (keeps 14); copy backups/ off the server as well.
+30 2 * * * cd /srv/maqola && npm run backup >> logs/backup.log 2>&1
+# Restore drill every Sunday at 04:00 on the newest backup.
+0 4 * * 0 cd /srv/maqola && npm run restore -- "$(ls -d backups/* | tail -1)" --check >> logs/restore-check.log 2>&1

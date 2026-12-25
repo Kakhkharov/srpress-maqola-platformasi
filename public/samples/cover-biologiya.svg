@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="250" viewBox="0 0 160 250" role="img" aria-label="BIOLOGIYA VA EKOLOGIYA">
+  <rect width="160" height="250" fill="#002c42"/>
+  <rect x="0" y="0" width="160" height="18" fill="#00000033"/>
+  <text x="152" y="12" text-anchor="end" font-family="Roboto, Arial, sans-serif" font-size="7" fill="#ffffff">ISSN: 0000-0000</text>
+  <text x="12" y="60" font-family="Roboto, Arial, sans-serif" font-size="15" font-weight="700" fill="#ffffff">BIOLOGIYA VA</text>
+  <text x="12" y="80" font-family="Roboto, Arial, sans-serif" font-size="15" font-weight="700" fill="#ffffff">EKOLOGIYA</text>
+  <circle cx="80" cy="160" r="42" fill="none" stroke="#f5962d" stroke-width="6"/>
+  <text x="80" y="166" text-anchor="middle" font-family="Roboto, Arial, sans-serif" font-size="14" fill="#ffffff">NAMUNA</text>
+</svg>

@@ -1,0 +1,17 @@
+# systemd unit: sudo cp deploy/maqola.service /etc/systemd/system/ && sudo systemctl enable --now maqola
+[Unit]
+Description=Maqola Platforma (Next.js)
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=maqola
+WorkingDirectory=/srv/maqola
+EnvironmentFile=/srv/maqola/.env.production
+Environment=NODE_ENV=production PORT=3000
+ExecStart=/usr/bin/npm run start:prod
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

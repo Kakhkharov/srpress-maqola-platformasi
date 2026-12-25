@@ -1,0 +1,129 @@
+/*
+ * Design tokens — source of truth: docs/DESIGN_SYSTEM.md (section 1 and 2).
+ * Keep this file and the document in sync; tests/unit/tokens.test.ts checks it.
+ * Components must use these variables (via Tailwind utilities), never raw values.
+ */
+
+:root {
+  /* Ranglar */
+  --color-page: #faf9f4; /* sahifa foni */
+  --color-surface: #ffffff; /* header, kartalar, footer */
+  --color-text: #282828; /* asosiy matn */
+  --color-text-muted: #6b6b6b; /* navigatsiya, meta */
+  --color-brand: #2f7d3a; /* yashil harakat havolalari */
+  --color-brand-deep: #00392e; /* hero sarlavhasi */
+  --color-brand-dark: #10251b; /* to'q yashil fon */
+  --color-accent: #f5962d; /* "View all", maqola bo'lim sarlavhalari, asosiy CTA */
+  --color-accent-text: #b05a00; /* urg'u rangi matn sifatida (WCAG AA 4,6:1), egasi tasdiqlagan 2026-12-15 */
+  --color-link: #003bde; /* matn ichidagi havolalar (taxmin) */
+  --color-navy: #002c42; /* ikkinchi darajali sarlavhalar (taxmin) */
+  --color-info-bg: #d3f8fa; /* och moviy chiplar */
+  --color-success-bg: #f4fde9; /* karta harakat paneli */
+  --color-border: #cccccc;
+  --color-divider: #d6d6d6;
+  --color-control-text: #333333;
+  --color-danger: #d0021b; /* majburiy maydon yulduzchasi (taxmin, 2-bosqichda o'lchanadi) */
+
+  /* Shrift */
+  --font-sans:
+    var(--font-roboto, "Roboto"), system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --text-hero: 42px;
+  --lh-hero: 46.2px; /* 700 */
+  --text-section: 32px; /* 500 */
+  --text-article-h: 19.2px; /* 500, uppercase, accent */
+  --text-base: 16px;
+  --lh-base: 22.4px; /* 400 */
+  --text-title: 16px;
+  --lh-title: 22px; /* 500, karta sarlavhasi */
+  --text-action: 14px; /* 700 yashil havola; 500 "View all" */
+  --text-button: 14px;
+  --lh-button: 20px;
+  --text-meta: 12px;
+  --text-tag: 10px;
+  --lh-tag: 14px; /* 700, uppercase */
+
+  /* O'lchamlar */
+  --header-height: 80px;
+  --container-max: 1231px;
+  --container-gutter: 10%; /* 1440 px da kontent 1141 px, x = 142 */
+  --shell-max: 1920px;
+  --grid-gap: 32px;
+  --control-height: 34px;
+  --control-padding: 6px 12px;
+  --radius-control: 4px;
+  --radius-pill: 9999px;
+
+  /* 2-bosqich: header, footer, kartalar (o'lchangan 2026-12-15) */
+  --color-pill: #3c5c4a; /* header pill tugmalari matni va chegarasi */
+  --color-hover: #012211; /* header havolasi va pill hover */
+  --color-hover-accent: #01a452; /* ikonka va footer havolasi hover */
+  --color-text-soft: #545454; /* promo karta matni */
+  --color-header-divider: #d9d9d9; /* header ikonkalari orasidagi chiziq */
+  --color-border-light: #e6e6e6; /* footer akkordeon, mobil menyu */
+  --color-surface-muted: #f8f8f8; /* ochilgan akkordeon foni */
+  --gradient-cta-orange: linear-gradient(90deg, #e56000, #e56000, #ff9447);
+  --gradient-cta-teal: linear-gradient(90deg, #31a49e, #15668c, #31a49e);
+  --gradient-ribbon: linear-gradient(90deg, #f2fde8, #cdeeb9 40%, #a9dc9a);
+  --shadow-menu:
+    0 -24px 38px rgba(40, 40, 40, 0.12), 0 -9px 46px rgba(40, 40, 40, 0.08),
+    0 -11px 15px rgba(40, 40, 40, 0.16);
+  --shadow-input: inset 0 1px 1px rgba(0, 0, 0, 0.075);
+
+  --text-logo: 18px; /* 700 */
+  --text-ribbon: 18.5px; /* asl 600 -> bizda 500, harf oralig'i 1px */
+  --text-cta: 17px; /* asl 600 -> bizda 500 */
+  --text-footer-link: 13.6px;
+  --lh-footer-link: 22px;
+  --text-small: 12.8px;
+  --lh-small: 20px; /* promo karta matni */
+  --text-xs: 11.2px; /* jurnal reytinglari qatori */
+  --lh-meta: 17px;
+  --tracking-ribbon: 1px;
+
+  --header-padding: 0 40px 0 100px; /* 1025 px dan keng */
+  --header-padding-mobile: 0 40px 0 15px;
+  --nav-gap: 40px;
+  --pill-height: 36px;
+  --pill-padding: 7px 30px;
+  --cta-height: 52px;
+  --cta-padding: 0 14px 0 22px;
+  --radius-card: 8px;
+  --card-padding: 24px;
+  --card-width: 261px;
+  --journal-cover-width: 160px;
+  --journal-cover-height: 250px;
+  --promo-image-height: 120px;
+  --ribbon-height: 50px;
+  --menu-item-height: 70px;
+  --footer-padding-top: 80px;
+  --footer-columns: 236fr 236fr 236fr 236fr 288fr; /* 1231 px: logo + 4 ustun */
+  --duration-fast: 0.2s; /* hover */
+  --duration-panel: 0.3s; /* mobil menyu */
+  --ease-accordion: cubic-bezier(0.37, 0.74, 0.15, 1);
+  --duration-accordion: 0.48s;
+
+  /* 3-bosqichda o'lchangan (2026-12-15): sahifa shablonlari */
+  --color-banner-overlay: rgba(255, 255, 255, 0.85); /* banner sarlavhasi va tasma foni */
+  --color-banner-shade: rgba(0, 0, 0, 0.35); /* banner rasmi ustidagi soya */
+  --color-quick-link-bg: #f4f4f4; /* jurnal tezkor havolalari */
+  --color-quick-link-text: #444444;
+  --color-panel: #f0f0f0; /* jurnal tavsifi bloki */
+
+  /* 5-bosqich (2026-12-15): qidiruv natijasida topilgan so'z foni */
+  --color-highlight: #fff1a8;
+  --gradient-hero: linear-gradient(90deg, #faf9f4 50%, #f0ffe1 100%);
+  --text-hero-slide: 33.12px;
+  --lh-hero-slide: 36.4px; /* 700, brand-deep */
+  --text-banner: 36px; /* sahifa banneri sarlavhasi (asl 24-42 px) */
+  --lh-page: 22px; /* statik sahifa matni 14 / 22 */
+  --text-toc: 13.3px; /* "Shu sahifada" havolalari */
+  --tracking-banner: 4px; /* banner ustidagi tasma */
+  --hero-height: 524px;
+  --banner-height: 330px;
+  --journal-banner-height: 320px;
+  --journal-bar-height: 48px;
+  --quick-link-padding: 10px 40px;
+  --section-padding-y: 48px; /* sahifa asosiy qismi, ustunlar oralig'i 30 / 32 */
+  --main-column: 848px;
+  --sidebar-width: 261px;
+}

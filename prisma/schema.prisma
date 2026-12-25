@@ -1,0 +1,701 @@
+// Phase 6: publishing model (docs/DATABASE_SCHEMA.md). Users, submissions and review come in
+// Phases 7–13. Text in three languages is stored as JSON `{ "uz": "...", "en": "...", "ru": "..." }`
+// (type `Localized` in src/server/content/types.ts); search uses generated tsvector columns
+// added in a SQL migration.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum IssueType {
+  REGULAR
+  SPECIAL
+}
+
+enum ArticleType {
+  RESEARCH
+  REVIEW
+  SHORT_COMMUNICATION
+}
+
+/// Published articles are never deleted; status changes instead.
+enum ArticleStatus {
+  ONLINE_FIRST
+  PUBLISHED
+  WITHDRAWN
+}
+
+enum ArticleFileKind {
+  PDF
+  SUPPLEMENTARY
+}
+
+enum EditorialRole {
+  CHIEF_EDITOR
+  ASSOCIATE_EDITOR
+  EDITOR
+}
+
+model Journal {
+  id                     String   @id @default(cuid())
+  slug                   String   @unique
+  shortName              String
+  title                  Json
+  shortDescription       Json
+  description            Json
+  aimsAndScope           Json
+  subjects               Json /// Localized<string[]>
+  frequency              Json
+  indexing               String[]
+  coverSrc               String
+  coverWidth             Int
+  coverHeight            Int
+  banner                 String
+  isOpenAccess           Boolean  @default(true)
+  chiefEditorName        String
+  chiefEditorAffiliation Json
+  ratings                Json /// { label, value }[]
+  printIssn              String
+  onlineIssn             String
+  sortOrder              Int      @default(0)
+  /// Last manuscript number handed out (incremented atomically on submission).
+  manuscriptSeq          Int      @default(0)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  volumes              Volume[]
+  articles             Article[]
+  editorial            EditorialMember[]
+  members              JournalMembership[]
+  submissions          Submission[]
+  reviewerApplications ReviewerApplication[]
+}
+
+model Volume {
+  id        String   @id @default(cuid())
+  journalId String
+  number    Int
+  year      Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  journal Journal @relation(fields: [journalId], references: [id], onDelete: Restrict)
+  issues  Issue[]
+
+  @@unique([journalId, number])
+}
+
+model Issue {
+  id          String    @id @default(cuid())
+  volumeId    String
+  number      Int
+  type        IssueType @default(REGULAR)
+  label       Json
+  publishedAt DateTime  @db.Date
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  volume   Volume    @relation(fields: [volumeId], references: [id], onDelete: Restrict)
+  articles Article[]
+
+  @@unique([volumeId, number])
+  @@index([publishedAt])
+}
+
+model Article {
+  id          String        @id @default(cuid())
+  articleNo   String        @unique
+  journalId   String
+  /// Null = Online First (not yet in an issue).
+  issueId     String?
+  type        ArticleType
+  status      ArticleStatus @default(ONLINE_FIRST)
+  title       Json
+  abstract    Json?
+  keywords    Json? /// Localized<string[]>
+  /// Full text sections: { id, heading: Localized, paragraphs: Localized<string[]> }[]
+  body        Json?
+  references  String[]
+  doi         String        @unique
+  pages       String?
+  submittedAt DateTime?     @db.Date
+  acceptedAt  DateTime?     @db.Date
+  onlineAt    DateTime      @db.Date
+  views       Int           @default(0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  journal      Journal         @relation(fields: [journalId], references: [id], onDelete: Restrict)
+  issue        Issue?          @relation(fields: [issueId], references: [id], onDelete: Restrict)
+  authors      ArticleAuthor[]
+  affiliations Affiliation[]
+  files        ArticleFile[]
+  submission   Submission?
+  search       ArticleSearch?
+
+  @@index([journalId, onlineAt])
+  @@index([issueId])
+  @@index([views])
+}
+
+/// Lower-cased search text per field, all three languages (written by refreshArticleSearch).
+/// Lower-casing happens in the app so Cyrillic works whatever the database locale is.
+model ArticleSearch {
+  articleId String @id
+  idText    String
+  title     String
+  keywords  String
+  authors   String
+  abstract  String
+
+  article Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+}
+
+model ArticleAuthor {
+  id              String   @id @default(cuid())
+  articleId       String
+  order           Int
+  name            String
+  email           String?
+  isCorresponding Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  article      Article       @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  affiliations Affiliation[]
+
+  @@unique([articleId, order])
+}
+
+/// Numbered within an article (superscripts next to author names).
+model Affiliation {
+  id        String   @id @default(cuid())
+  articleId String
+  order     Int
+  text      Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  article Article         @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  authors ArticleAuthor[]
+
+  @@unique([articleId, order])
+}
+
+model ArticleFile {
+  id         String          @id @default(cuid())
+  articleId  String
+  kind       ArticleFileKind
+  /// Public path or storage key (Phase 9 moves files to managed storage).
+  storageKey String
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  article Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@index([articleId, kind])
+}
+
+model EditorialMember {
+  id          String        @id @default(cuid())
+  journalId   String
+  name        String
+  role        EditorialRole
+  position    Json
+  affiliation Json
+  sortOrder   Int           @default(0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  journal Journal @relation(fields: [journalId], references: [id], onDelete: Cascade)
+
+  @@index([journalId, role])
+}
+
+/// Public reviewer list. Phase 12 links these to user accounts.
+model Reviewer {
+  id          String   @id @default(cuid())
+  name        String
+  affiliation Json
+  country     Json
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Department {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  name        Json
+  description Json
+  email       String
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Page {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  title     Json
+  summary   Json
+  banner    String
+  /// { id, heading, paragraphs, list? } with Localized values.
+  sections  Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model HeroSlide {
+  id             String   @id @default(cuid())
+  key            String   @unique
+  title          Json
+  text           Json
+  image          String
+  primaryLabel   Json
+  primaryHref    String
+  secondaryLabel Json?
+  secondaryHref  String?
+  sortOrder      Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  subject   String?
+  message   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([createdAt])
+}
+
+// ---------- Phase 7: accounts (Better Auth core tables + profile and roles) ----------
+
+/// Site-wide role. Journal roles live in JournalMembership; every signed-in user can submit
+/// as an author.
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum JournalRole {
+  CHIEF_EDITOR
+  EDITOR
+  REVIEWER
+  PRODUCTION
+}
+
+model User {
+  id            String    @id
+  /// Display name (first + last name), required by Better Auth.
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  role          UserRole  @default(USER)
+  title         String?
+  position      String?
+  firstName     String
+  lastName      String
+  institution   String
+  department    String?
+  address       String?
+  postalCode    String?
+  country       String
+  locale        String    @default("uz")
+  /// Set by an administrator: the account can no longer sign in.
+  blockedAt     DateTime?
+  blockedReason String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  sessions             Session[]
+  accounts             Account[]
+  memberships          JournalMembership[]
+  submissions          Submission[]
+  events               SubmissionEvent[]     @relation("SubmissionEventActor")
+  notifications        Notification[]
+  handling             Submission[]          @relation("HandlingEditor")
+  notes                SubmissionNote[]
+  auditLogs            AuditLog[]
+  reviewerApplications ReviewerApplication[] @relation("ReviewerApplicant")
+  reviewerDecisions    ReviewerApplication[] @relation("ReviewerApplicationDecider")
+  reviewAssignments    ReviewAssignment[]    @relation("AssignedReviewer")
+  reviewInvitations    ReviewAssignment[]    @relation("ReviewInviter")
+  decisions            Decision[]
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  ipAddress String?
+  userAgent String?
+  userId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// Credentials (provider "credential" keeps the password hash).
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// One-time codes (stored hashed) and other short-lived tokens.
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+model JournalMembership {
+  id        String      @id @default(cuid())
+  userId    String
+  journalId String
+  role      JournalRole
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  journal Journal @relation(fields: [journalId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, journalId, role])
+  @@index([journalId, role])
+}
+
+/// Fixed-window counters for sign-in, code and reset requests (key = action + email or IP).
+model RateLimit {
+  key         String   @id
+  count       Int
+  windowStart DateTime
+}
+
+// ---------- Phase 8: manuscripts, their history and notifications ----------
+
+/// Manuscript workflow (docs/DATABASE_SCHEMA.md). Allowed moves live in
+/// src/server/services/submission-status.ts; every move is written to SubmissionEvent.
+enum SubmissionStatus {
+  DRAFT
+  SUBMITTED
+  SCREENING
+  IN_REVIEW
+  DECISION
+  REVISION_REQUESTED
+  ACCEPTED
+  PRODUCTION
+  PUBLISHED
+  REJECTED
+  WITHDRAWN
+}
+
+enum SubmissionFileKind {
+  MANUSCRIPT
+  OTHER
+  TABLE
+  FIGURE
+}
+
+model Submission {
+  id                 String           @id @default(cuid())
+  /// Assigned when the draft is submitted, e.g. "AT-M-26-0001".
+  manuscriptNo       String?          @unique
+  authorId           String
+  journalId          String
+  issueType          IssueType        @default(REGULAR)
+  articleType        ArticleType      @default(RESEARCH)
+  title              String
+  abstract           String           @default("")
+  researchArea       String?
+  researchYear       Int?
+  researchDuration   String?
+  country            String?
+  messageToEditor    String?
+  /// Optional: an earlier rejection on this platform that the author quotes (Decision.number).
+  previousDecisionId String?
+  status             SubmissionStatus @default(DRAFT)
+  submittedAt        DateTime?
+  /// The published article, once the manuscript reaches PUBLISHED.
+  articleId          String?          @unique
+  /// Editor responsible for the manuscript (Phase 10).
+  handlingEditorId   String?
+  /// Review round: 1 for the first submission, +1 for each revision (Phase 12).
+  round              Int              @default(1)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  author            User                @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  journal           Journal             @relation(fields: [journalId], references: [id], onDelete: Restrict)
+  article           Article?            @relation(fields: [articleId], references: [id], onDelete: SetNull)
+  handlingEditor    User?               @relation("HandlingEditor", fields: [handlingEditorId], references: [id], onDelete: SetNull)
+  notes             SubmissionNote[]
+  authors           SubmissionAuthor[]
+  files             SubmissionFile[]
+  events            SubmissionEvent[]
+  notifications     Notification[]
+  reviewAssignments ReviewAssignment[]
+  decisions         Decision[]
+  previousDecision  Decision?           @relation("PreviousDecision", fields: [previousDecisionId], references: [id], onDelete: SetNull)
+  versions          SubmissionVersion[]
+
+  @@index([authorId, status])
+  @@index([journalId, status])
+  @@index([handlingEditorId])
+}
+
+/// Internal editorial notes. Never shown to the author.
+model SubmissionNote {
+  id           String   @id @default(cuid())
+  submissionId String
+  authorId     String
+  body         String
+  createdAt    DateTime @default(now())
+
+  submission Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  author     User       @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([submissionId, createdAt])
+}
+
+/// Who did what and when: status changes, assignments, later admin actions (Phase 14).
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String
+  data       Json     @default("{}")
+  createdAt  DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorId, createdAt])
+}
+
+model SubmissionAuthor {
+  id              String  @id @default(cuid())
+  submissionId    String
+  order           Int
+  firstName       String
+  lastName        String
+  email           String
+  institution     String
+  country         String
+  isCorresponding Boolean @default(false)
+
+  submission Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@unique([submissionId, order])
+}
+
+model SubmissionFile {
+  id           String             @id @default(cuid())
+  submissionId String
+  kind         SubmissionFileKind
+  fileName     String
+  mimeType     String
+  size         Int
+  /// Location in private file storage (Phase 9).
+  storageKey   String
+  version      Int                @default(1)
+  createdAt    DateTime           @default(now())
+
+  submission Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@index([submissionId, kind])
+}
+
+/// Status history (the author's timeline and the audit trail of the workflow).
+model SubmissionEvent {
+  id           String            @id @default(cuid())
+  submissionId String
+  fromStatus   SubmissionStatus?
+  toStatus     SubmissionStatus
+  actorId      String?
+  /// Message shown to the author (for example the reason for a revision request).
+  note         String?
+  createdAt    DateTime          @default(now())
+
+  submission Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  actor      User?      @relation("SubmissionEventActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([submissionId, createdAt])
+}
+
+/// In-site notifications. Text is built from `type` + `data` in the reader's language.
+model Notification {
+  id           String    @id @default(cuid())
+  userId       String
+  type         String
+  submissionId String?
+  data         Json      @default("{}")
+  readAt       DateTime?
+  createdAt    DateTime  @default(now())
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  submission Submission? @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+}
+
+/**
+ * ---------- reviewers (Phase 11) ----------
+ */
+
+enum ReviewerApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// "Become a reviewer" application, one per journal. Approval adds a REVIEWER membership.
+model ReviewerApplication {
+  id          String                    @id @default(cuid())
+  userId      String
+  journalId   String
+  status      ReviewerApplicationStatus @default(PENDING)
+  degree      String
+  expertise   String
+  cv          String
+  message     String?
+  decidedById String?
+  decidedAt   DateTime?
+  createdAt   DateTime                  @default(now())
+  updatedAt   DateTime                  @updatedAt
+
+  user      User    @relation("ReviewerApplicant", fields: [userId], references: [id], onDelete: Cascade)
+  journal   Journal @relation(fields: [journalId], references: [id], onDelete: Cascade)
+  decidedBy User?   @relation("ReviewerApplicationDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@unique([userId, journalId])
+  @@index([journalId, status])
+}
+
+enum ReviewAssignmentStatus {
+  INVITED
+  ACCEPTED
+  DECLINED
+  SUBMITTED
+  CANCELLED
+}
+
+enum ReviewRecommendation {
+  ACCEPT
+  MINOR_REVISION
+  MAJOR_REVISION
+  REJECT
+}
+
+/// An invitation to review one manuscript in one round, and the review itself once submitted.
+model ReviewAssignment {
+  id               String                 @id @default(cuid())
+  submissionId     String
+  reviewerId       String
+  invitedById      String?
+  round            Int                    @default(1)
+  status           ReviewAssignmentStatus @default(INVITED)
+  dueAt            DateTime
+  respondedAt      DateTime?
+  declineReason    String?
+  /// When a reminder was last sent (answer or due date), and when the overdue notice went out.
+  remindedAt       DateTime?
+  overdueAt        DateTime?
+  recommendation   ReviewRecommendation?
+  /// Shared with the author (anonymously) with the decision.
+  commentsToAuthor String?
+  /// Seen by the editors only.
+  commentsToEditor String?
+  submittedAt      DateTime?
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+
+  submission Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  reviewer   User       @relation("AssignedReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+  invitedBy  User?      @relation("ReviewInviter", fields: [invitedById], references: [id], onDelete: SetNull)
+
+  @@unique([submissionId, reviewerId, round])
+  @@index([reviewerId, status])
+}
+
+/**
+ * ---------- decisions and revisions (Phase 12) ----------
+ */
+
+/// The editor's decision closing a review round; the letter and the round's reviews go to the author.
+model Decision {
+  id           String           @id @default(cuid())
+  /// Shown to the author and quoted in a later submission, e.g. AT-M-26-0001-Q1.
+  number       String?          @unique
+  submissionId String
+  round        Int
+  decision     SubmissionStatus
+  letter       String
+  editorId     String?
+  createdAt    DateTime         @default(now())
+
+  submission Submission   @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  editor     User?        @relation(fields: [editorId], references: [id], onDelete: SetNull)
+  /// Later manuscripts whose authors quoted this rejection.
+  citedBy    Submission[] @relation("PreviousDecision")
+
+  @@unique([submissionId, round])
+}
+
+/// A revised version sent by the author with the response to the reviewers; it starts round `round`.
+model SubmissionVersion {
+  id           String   @id @default(cuid())
+  submissionId String
+  round        Int
+  response     String
+  createdAt    DateTime @default(now())
+
+  submission Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@unique([submissionId, round])
+}
+
+// ---------- Phase 14: site settings edited in the admin panel ----------
+
+/// Key-value settings (SEO texts, verification codes). Keys and value shapes live in
+/// src/server/services/settings.ts.
+model SiteSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}

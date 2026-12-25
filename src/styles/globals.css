@@ -1,0 +1,189 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+/*
+ * Tailwind theme wired to tokens.css. Default Tailwind colours, fonts, text sizes,
+ * radii and breakpoints are removed so that only design tokens can be used.
+ * `inline` makes utilities reference the token variables directly
+ * (e.g. `bg-page` -> `background-color: var(--color-page)`).
+ */
+@theme {
+  --color-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --breakpoint-*: initial;
+}
+
+/* `static` always emits these variables so the token page can display them. */
+@theme static {
+  /* Breakpoints (docs/DESIGN_SYSTEM.md section 2) */
+  --breakpoint-xs: 564px;
+  --breakpoint-sm: 601px;
+  --breakpoint-md: 769px;
+  --breakpoint-lg: 1025px;
+  --breakpoint-xl: 1281px;
+  --breakpoint-2xl: 1442px;
+  --breakpoint-3xl: 1921px;
+}
+
+@theme inline {
+  --color-page: var(--color-page);
+  --color-surface: var(--color-surface);
+  --color-text: var(--color-text);
+  --color-text-muted: var(--color-text-muted);
+  --color-brand: var(--color-brand);
+  --color-brand-deep: var(--color-brand-deep);
+  --color-brand-dark: var(--color-brand-dark);
+  --color-accent: var(--color-accent);
+  --color-accent-text: var(--color-accent-text);
+  --color-link: var(--color-link);
+  --color-navy: var(--color-navy);
+  --color-info-bg: var(--color-info-bg);
+  --color-success-bg: var(--color-success-bg);
+  --color-border: var(--color-border);
+  --color-divider: var(--color-divider);
+  --color-control-text: var(--color-control-text);
+  --color-danger: var(--color-danger);
+  --color-pill: var(--color-pill);
+  --color-hover: var(--color-hover);
+  --color-hover-accent: var(--color-hover-accent);
+  --color-text-soft: var(--color-text-soft);
+  --color-header-divider: var(--color-header-divider);
+  --color-border-light: var(--color-border-light);
+  --color-surface-muted: var(--color-surface-muted);
+  --color-banner-overlay: var(--color-banner-overlay);
+  --color-banner-shade: var(--color-banner-shade);
+  --color-quick-link-bg: var(--color-quick-link-bg);
+  --color-quick-link-text: var(--color-quick-link-text);
+  --color-panel: var(--color-panel);
+  --color-highlight: var(--color-highlight);
+
+  --font-sans: var(--font-sans);
+
+  --text-hero: var(--text-hero);
+  --text-hero--line-height: var(--lh-hero);
+  --text-section: var(--text-section);
+  /* Not measured yet (DESIGN_SYSTEM section 6): browser default instead of inheriting 22.4px. */
+  --text-section--line-height: normal;
+  --text-article-h: var(--text-article-h);
+  --text-base: var(--text-base);
+  --text-base--line-height: var(--lh-base);
+  --text-title: var(--text-title);
+  --text-title--line-height: var(--lh-title);
+  --text-action: var(--text-action);
+  --text-button: var(--text-button);
+  --text-button--line-height: var(--lh-button);
+  --text-meta: var(--text-meta);
+  --text-tag: var(--text-tag);
+  --text-tag--line-height: var(--lh-tag);
+  --text-meta--line-height: var(--lh-meta);
+  --text-logo: var(--text-logo);
+  --text-ribbon: var(--text-ribbon);
+  --text-cta: var(--text-cta);
+  --text-footer-link: var(--text-footer-link);
+  --text-footer-link--line-height: var(--lh-footer-link);
+  --text-small: var(--text-small);
+  --text-small--line-height: var(--lh-small);
+  --text-xs: var(--text-xs);
+  --text-xs--line-height: var(--lh-footer-link);
+  --text-hero-slide: var(--text-hero-slide);
+  --text-hero-slide--line-height: var(--lh-hero-slide);
+  --text-banner: var(--text-banner);
+  --text-banner--line-height: 1.2;
+  --text-page: var(--text-button);
+  --text-page--line-height: var(--lh-page);
+  --text-toc: var(--text-toc);
+  --text-toc--line-height: var(--lh-button);
+
+  --tracking-ribbon: var(--tracking-ribbon);
+  --tracking-banner: var(--tracking-banner);
+  --shadow-menu: var(--shadow-menu);
+  --inset-shadow-input: var(--shadow-input);
+
+  --radius-control: var(--radius-control);
+  --radius-pill: var(--radius-pill);
+  --radius-card: var(--radius-card);
+
+  --container-content: var(--container-max);
+  --container-shell: var(--shell-max);
+  --spacing-header: var(--header-height);
+  --spacing-grid: var(--grid-gap);
+  --spacing-control: var(--control-height);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-page);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--lh-base);
+    font-weight: 400;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  a {
+    color: var(--color-link);
+    text-decoration: none;
+  }
+
+  a:hover {
+    text-decoration: underline;
+  }
+
+  /* Visible keyboard focus for every interactive element */
+  :focus-visible {
+    outline: 2px solid var(--color-link);
+    outline-offset: 2px;
+  }
+
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+}
+
+/* Page container: max 1231 px, 10% side gutter (docs/DESIGN_SYSTEM.md section 1) */
+@utility container-page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--container-max) + 2 * var(--container-gutter));
+  margin-inline: auto;
+  padding-inline: var(--container-gutter);
+}
+
+/* Default button (docs/DESIGN_SYSTEM.md section 5) */
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--control-height);
+  padding: var(--control-padding);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background-color: var(--color-surface);
+  color: var(--color-control-text);
+  font-size: var(--text-button);
+  line-height: var(--lh-button);
+  font-weight: 400;
+  cursor: pointer;
+}
+
+/* Text input (docs/DESIGN_SYSTEM.md section 5) */
+@utility input {
+  display: block;
+  width: 100%;
+  height: var(--control-height);
+  padding: var(--control-padding);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background-color: var(--color-surface);
+  color: var(--color-control-text);
+  font-size: var(--text-button);
+  line-height: var(--lh-button);
+}
